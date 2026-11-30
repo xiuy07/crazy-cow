@@ -7,7 +7,7 @@ const types = { '.html': 'text/html; charset=utf-8', '.css': 'text/css; charset=
 const server = http.createServer(async (req, res) => {
   try {
     const requested = decodeURIComponent(new URL(req.url, 'http://localhost').pathname);
-    const file = path.resolve(root, '.' + (requested === '/' ? '/index.html' : requested));
+    const file = path.resolve(root, '.' + (requested.endsWith('/') ? requested + 'index.html' : requested));
     if (!file.startsWith(root + path.sep)) { res.writeHead(403); res.end('Forbidden'); return; }
     const body = await readFile(file);
     res.writeHead(200, { 'Content-Type': types[path.extname(file)] || 'application/octet-stream', 'Cache-Control': 'no-cache' });

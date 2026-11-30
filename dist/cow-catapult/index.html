@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#fcf7e7">
+  <meta name="description" content="奶牛弹弹牧场，拖动奶牛、瞄准小蛇，体验三座原创 3D 弹射关卡。打开就能玩。">
+  <title>奶牛弹弹牧场 · Cow Catapult</title>
+  <link rel="icon" href="../favicon.svg">
+  <link rel="stylesheet" href="./style.css?v=1">
+</head>
+<body>
+  <header class="site-header">
+    <a class="home-link" href="../">偷吃草牧场</a>
+    <button id="sound" type="button" aria-pressed="true">音效开启</button>
+  </header>
+  <main>
+    <div class="heading">
+      <h1><img src="../favicon.svg" width="49" height="49" alt="">奶牛弹弹牧场</h1>
+      <nav aria-label="关卡" id="levels"></nav>
+    </div>
+    <section class="game" aria-label="奶牛弹射游戏">
+      <div class="gamebar">
+        <div class="counts">
+          <span>剩余奶牛 <b id="stock">4</b></span><span>剩余小蛇 <b id="snakes">2</b></span>
+        </div>
+        <label for="difficulty">难度
+          <select id="difficulty">
+            <option value="easy">悠闲</option><option value="normal" selected>标准</option><option value="hard">硬核</option>
+          </select>
+        </label>
+      </div>
+      <div id="stage" class="stage">
+        <canvas id="scene" aria-label="3D 牧场。拖拽弹弓上的奶牛，松手发射。也可使用画面下方的发射控制。"></canvas>
+        <div id="tip" class="tip">把奶牛向左拉，松手发射</div>
+        <div id="result" class="result" hidden>
+          <div class="result-panel">
+            <p id="stars" class="stars" aria-hidden="true"></p>
+            <h2 id="result-title"></h2>
+            <p id="result-detail"></p>
+            <div class="result-actions"><button id="next" class="primary" type="button">下一关</button><button id="again" type="button">再玩一次</button></div>
+          </div>
+        </div>
+        <p id="error" class="error" role="alert" hidden>无法启动 3D 画面，请在开启硬件加速并支持 WebGL 2 的浏览器中打开。</p>
+      </div>
+      <div class="controlbar">
+        <div class="controls" aria-label="发射控制">
+          <label for="angle">角度 <output id="angle-value" for="angle">12°</output><input id="angle" type="range" min="-5" max="70" value="12"></label>
+          <label for="power">力度 <output id="power-value" for="power">85%</output><input id="power" type="range" min="20" max="100" value="85"></label>
+        </div>
+        <div class="actions"><button id="launch" class="primary" type="button">发射</button><button id="reset" type="button">重开</button></div>
+      </div>
+    </section>
+    <div class="notes">
+      <p id="hint">拉开弹弓，让奶牛越过木箱。</p>
+      <p class="key-help"><kbd>↑</kbd><kbd>↓</kbd> 角度　<kbd>←</kbd><kbd>→</kbd> 力度　<kbd>空格</kbd> 发射</p>
+    </div>
+    <p id="announce" class="sr-only" role="status" aria-live="polite"></p>
+  </main>
+  <script src="../vendor/matter.min.js"></script>
+  <script type="module" src="./main.js?v=1"></script>
+</body>
+</html>

@@ -2,9 +2,11 @@
 
 真实WebGL 3D卡通奶牛小游戏：自由跑动、吃随机青草、冲撞饲养员、挑战隐藏路线、收集成就。
 
-[直接游玩](https://xiuy07.github.io/crazy-cow/) · [更新日志](CHANGELOG.md) · [界面设计记录](DESIGN.md)
+[玩偷吃草](https://xiuy07.github.io/crazy-cow/) · [玩奶牛弹弹牧场](https://xiuy07.github.io/crazy-cow/cow-catapult/) · [更新日志](CHANGELOG.md) · [界面设计记录](DESIGN.md)
 
 通过GitHub Pages项目子路径部署，无需登录；所有运行模块本地加载。
+
+奶牛弹弹牧场是独立的 3D 弹射小游戏。向左拖动奶牛并松手，也可以用下方滑杆设定角度和力度。三关可直接选择，星级按难度保存在当前浏览器。
 
 ## 本地运行
 
@@ -15,7 +17,7 @@ npm install
 npm start
 ```
 
-打开 http://127.0.0.1:4173 。Ctrl+C停止服务器。`dist/`已含Three.js模块，也可直接用`npm start`预览。
+打开 http://127.0.0.1:4173 。试玩弹射游戏可访问 http://127.0.0.1:4173/cow-catapult/ 。Ctrl+C停止服务器。`dist/`已含Three.js模块，也可直接用`npm start`预览。
 
 ```sh
 npm test
