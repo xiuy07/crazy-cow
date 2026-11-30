@@ -7,11 +7,10 @@
     "start": "node server.mjs",
     "prepare": "node scripts/vendor.mjs",
     "test": "node --test tests/*.test.mjs",
-    "check": "node --check dist/main.js && node --check dist/world.js && node --check dist/engine.js && node --check dist/maps.js && node --check dist/navigation.js && node --check dist/rules.js && node --check dist/progress.js && node --check dist/gait.js && node --check dist/camera.js && node --check dist/cow-catapult/game.js && node --check dist/cow-catapult/models.js && node --check dist/cow-catapult/scene.js && node --check dist/cow-catapult/main.js && node --check server.mjs",
+    "check": "node --check dist/main.js && node --check dist/world.js && node --check dist/engine.js && node --check dist/maps.js && node --check dist/navigation.js && node --check dist/rules.js && node --check dist/progress.js && node --check dist/gait.js && node --check dist/camera.js && node --check server.mjs",
     "privacy": "node scripts/privacy-check.mjs"
   },
   "dependencies": {
-    "matter-js": "0.20.0",
     "three": "0.186.1"
   },
   "engines": {

@@ -2,76 +2,15 @@
 <html lang="zh-CN">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-  <meta name="theme-color" content="#f2edf9">
-  <meta name="description" content="奶牛弹弹牧场，拖动奶牛、瞄准小蛇，体验七座原创 3D 弹射关卡。打开就能玩。">
-  <title>奶牛弹弹牧场 · Cow Catapult</title>
-  <link rel="icon" href="../favicon.svg">
-  <link rel="stylesheet" href="./style.css?v=3">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="refresh" content="0; url=https://xiuy07.github.io/cow-catapult/">
+  <link rel="canonical" href="https://xiuy07.github.io/cow-catapult/">
+  <title>奶牛弹弹牧场已迁址</title>
 </head>
 <body>
-  <header class="site-header">
-    <h1><span class="brand-stamp" aria-hidden="true"><i></i></span>奶牛弹弹牧场</h1>
-    <div class="header-actions">
-      <a class="jump-link" href="#route-title">选关</a>
-      <a class="home-link" href="../">偷吃草</a>
-      <button id="sound" type="button" aria-pressed="true">音效开启</button>
-    </div>
-  </header>
   <main>
-    <div class="layout">
-    <section class="game" aria-label="奶牛弹射游戏">
-      <div class="gamebar">
-        <div class="frame-name">
-          <span id="stage-index" class="frame-index">01</span>
-          <h2 id="stage-name">木箱田</h2>
-        </div>
-        <div class="counts">
-          <span class="count"><i class="cow-dot" aria-hidden="true"></i>奶牛 <b id="stock">4</b></span>
-          <span class="count"><i class="snake-dot" aria-hidden="true"></i>小蛇 <b id="snakes">2</b></span>
-        </div>
-      </div>
-      <div id="stage" class="stage" tabindex="-1" aria-labelledby="stage-name">
-        <canvas id="scene" aria-label="3D 牧场。拖拽弹弓上的奶牛，松手发射。也可使用画面下方的发射控制。"></canvas>
-        <canvas id="flight-overlay" aria-hidden="true"></canvas>
-        <div id="tip" class="tip">向左拉住奶牛，松手弹出去</div>
-        <div id="flight-key" class="flight-key" hidden>
-          <span class="aim-key" hidden><i aria-hidden="true"></i><span>预计轨迹</span></span>
-          <span class="actual-key" hidden><i aria-hidden="true"></i><span>上次实飞</span></span>
-        </div>
-        <div id="result" class="result" hidden>
-          <div class="result-panel">
-            <p id="stars" class="stars" aria-hidden="true"></p>
-            <h2 id="result-title"></h2>
-            <p id="result-detail"></p>
-            <div class="result-actions"><button id="next" class="primary" type="button">下一关</button><button id="again" type="button">再玩一次</button></div>
-          </div>
-        </div>
-        <p id="error" class="error" role="alert" hidden>无法启动 3D 画面，请在开启硬件加速并支持 WebGL 2 的浏览器中打开。</p>
-      </div>
-      <div class="stage-hint"><b>本关提示</b><p id="hint">拉开弹弓，让奶牛越过木箱。</p></div>
-      <div class="controlbar">
-        <div class="controls" aria-label="发射控制">
-          <label for="angle">角度 <output id="angle-value" for="angle">12°</output><input id="angle" type="range" min="-5" max="70" value="12"></label>
-          <label for="power">力度 <output id="power-value" for="power">85%</output><input id="power" type="range" min="20" max="100" value="85"></label>
-        </div>
-        <div class="actions"><button id="launch" class="primary" type="button">发射</button><button id="reset" type="button">重开</button></div>
-      </div>
-    </section>
-    <aside class="route" aria-labelledby="route-title">
-      <div class="route-head"><h2 id="route-title">牧场路线</h2><b id="clear-count" aria-label="通关进度">0 / 7</b></div>
-      <nav aria-label="关卡" id="levels"></nav>
-      <label class="difficulty" for="difficulty">难度
-        <select id="difficulty">
-          <option value="easy">悠闲</option><option value="normal" selected>标准</option><option value="hard">硬核</option>
-        </select>
-      </label>
-    </aside>
-    </div>
-    <p class="key-help"><kbd>↑</kbd><kbd>↓</kbd> 角度　<kbd>←</kbd><kbd>→</kbd> 力度　<kbd>空格</kbd> 发射</p>
-    <p id="announce" class="sr-only" role="status" aria-live="polite"></p>
+    <h1>奶牛弹弹牧场已迁址</h1>
+    <p><a href="https://xiuy07.github.io/cow-catapult/">前往独立游戏页面</a></p>
   </main>
-  <script src="../vendor/matter.min.js"></script>
-  <script type="module" src="./main.js?v=3"></script>
 </body>
 </html>

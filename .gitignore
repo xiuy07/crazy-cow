@@ -1,6 +1,7 @@
 node_modules/
 .sites-local/
 artifacts/
+/cow-catapult/
 *.tar.gz
 *.log
 .env
