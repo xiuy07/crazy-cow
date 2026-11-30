@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import Matter from 'matter-js';
-import { CatapultGame, MAX_PULL, trajectory } from '../dist/cow-catapult/game.js';
+import { CatapultGame, FIELD, MAX_PULL } from '../dist/cow-catapult/game.js';
 
 const aim = (angle, power) => {
   const radians=angle*Math.PI/180, distance=power*MAX_PULL/100;
@@ -64,20 +64,41 @@ test('水渠木桥碰撞后转动，同时保留在中心支点',()=>{
   assert.ok(maxAngle>.16);
 });
 
-test('最陡的发射留在场内，轨迹点和实际飞行吻合',()=>{
+test('陡角发射的预测延伸到首次碰撞，和真实飞行轨迹吻合',()=>{
   const game=new CatapultGame(Matter,0,'normal'),pull=aim(70,100);
-  const preview=trajectory(pull,110);
+  const {points,hit}=game.aimGuide(pull);
+  assert.ok(points[0].y<=FIELD.ground-22);
+  assert.ok(Math.min(...points.map(point=>point.y))>50);
+  assert.equal(hit.target,'block');
+  assert.ok(hit.tick>110);
+  fire(game,70,100);
+  const actual=game.shotTrail.at(-1);
+  assert.ok(Math.hypot(actual.x-hit.x,actual.y-hit.y)<.01);
+});
+
+test('碰撞预判使用障碍现在的位置，也能标记地面首碰',()=>{
+  const game=new CatapultGame(Matter,0,'normal');
+  const pull=aim(12,85);
+  assert.equal(game.aimGuide(pull).hit.target,'block');
+  for(const {body} of game.blocks)Matter.Body.translate(body,{x:0,y:-220});
+  const open=game.aimGuide(pull).hit;
+  assert.equal(open.target,'snake');
+  assert.ok(open.x>650);
+  assert.equal(game.aimGuide(aim(-5,20)).hit.target,'ground');
+});
+
+test('硬核的瞄准线更短，但实飞轨迹保留到下一次发射',()=>{
+  const game=new CatapultGame(Matter,0,'hard'), pull=aim(70,100);
+  const hard=game.aimGuide(pull),normal=new CatapultGame(Matter,0,'normal').aimGuide(pull);
+  assert.equal(hard.hit,null);
+  assert.ok(hard.points.length<normal.points.length);
+  fire(game,70,100);
+  assert.equal(game.state,'ready');
+  assert.ok(game.shotTrail.at(-1).x>hard.points.at(-1).x);
+  game.aimGuide(aim(12,85));
+  assert.ok(game.shotTrail.length>1);
   assert.ok(game.launch(pull.x,pull.y));
-  let highest=Infinity;
-  for(let tick=1;tick<=preview.length*4;tick++){
-    game.step();
-    highest=Math.min(highest,game.cow.position.y);
-    if(tick%4===0){
-      const point=preview[tick/4-1];
-      assert.ok(Math.hypot(point.x-game.cow.position.x,point.y-game.cow.position.y)<.01);
-    }
-  }
-  assert.ok(highest>50);
+  assert.equal(game.shotTrail.length,1);
 });
 
 test('无效拖拽不消耗奶牛，射完仍有小蛇会结束游戏',()=>{

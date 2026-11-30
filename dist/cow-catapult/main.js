@@ -1,5 +1,5 @@
-import { ANCHOR, CatapultGame, DIFFICULTIES, LEVELS, MAX_PULL, STEP, pullVector } from './game.js?v=2';
-import { CatapultScene } from './scene.js?v=2';
+import { CatapultGame, DIFFICULTIES, LEVELS, MAX_PULL, STEP, pullVector, shotOrigin } from './game.js?v=3';
+import { CatapultScene } from './scene.js?v=3';
 
 const $ = id => document.getElementById(id);
 const stage = $('stage');
@@ -131,7 +131,10 @@ canvas.addEventListener('pointerdown',event=>{
   const point=view.worldPoint(event.clientX,event.clientY);
   const current=preview?readAim():{x:0,y:0};
   const tolerance=event.pointerType==='touch'?59:44;
-  const distance=(origin)=>Math.hypot(point.x-ANCHOR.x-origin.x,point.y-ANCHOR.y-origin.y);
+  const distance=(pull)=>{
+    const start=shotOrigin(pull);
+    return Math.hypot(point.x-start.x,point.y-start.y);
+  };
   if (Math.min(distance(current),distance({x:0,y:0}))>tolerance) return;
   event.preventDefault();
   const initial=distance(current)<=distance({x:0,y:0})?current:{x:0,y:0};
@@ -235,7 +238,7 @@ function setupControls() {
 }
 
 try {
-  view=new CatapultScene(canvas);
+  view=new CatapultScene(canvas,$('flight-overlay'),$('flight-key'));
   setupControls();
   start();
   let previous=performance.now(),carry=0;
@@ -247,7 +250,7 @@ try {
       while(carry>=STEP){game.step();carry-=STEP;}
       consumeEvents();
       const activeAim=pointer?dragPull:preview?readAim():{x:0,y:0};
-      view.draw(game,activeAim,game.state==='ready'&&activeAim.x<-11,time/1000);
+      view.draw(game,activeAim,game.state==='ready'&&activeAim.x<=-12,time/1000);
     } else carry=0;
     requestAnimationFrame(frame);
   }

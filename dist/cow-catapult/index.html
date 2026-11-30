@@ -7,7 +7,7 @@
   <meta name="description" content="奶牛弹弹牧场，拖动奶牛、瞄准小蛇，体验七座原创 3D 弹射关卡。打开就能玩。">
   <title>奶牛弹弹牧场 · Cow Catapult</title>
   <link rel="icon" href="../favicon.svg">
-  <link rel="stylesheet" href="./style.css?v=2">
+  <link rel="stylesheet" href="./style.css?v=3">
 </head>
 <body>
   <header class="site-header">
@@ -33,7 +33,12 @@
       </div>
       <div id="stage" class="stage" tabindex="-1" aria-labelledby="stage-name">
         <canvas id="scene" aria-label="3D 牧场。拖拽弹弓上的奶牛，松手发射。也可使用画面下方的发射控制。"></canvas>
+        <canvas id="flight-overlay" aria-hidden="true"></canvas>
         <div id="tip" class="tip">向左拉住奶牛，松手弹出去</div>
+        <div id="flight-key" class="flight-key" hidden>
+          <span class="aim-key" hidden><i aria-hidden="true"></i><span>预计轨迹</span></span>
+          <span class="actual-key" hidden><i aria-hidden="true"></i><span>上次实飞</span></span>
+        </div>
         <div id="result" class="result" hidden>
           <div class="result-panel">
             <p id="stars" class="stars" aria-hidden="true"></p>
@@ -67,6 +72,6 @@
     <p id="announce" class="sr-only" role="status" aria-live="polite"></p>
   </main>
   <script src="../vendor/matter.min.js"></script>
-  <script type="module" src="./main.js?v=2"></script>
+  <script type="module" src="./main.js?v=3"></script>
 </body>
 </html>

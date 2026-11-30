@@ -1,5 +1,5 @@
 import * as THREE from '../vendor/three.module.js';
-import { ANCHOR, FIELD, trajectory } from './game.js?v=2';
+import { ANCHOR, FIELD, shotOrigin } from './game.js?v=3';
 import { makeCow, makeSnake } from './models.js?v=2';
 
 const PALETTES = {
@@ -97,8 +97,14 @@ function shadow(group, x, y, z, radius) {
 }
 
 export class CatapultScene {
-  constructor(canvas) {
+  constructor(canvas, flightCanvas, flightKey) {
     this.canvas = canvas;
+    this.flightCanvas = flightCanvas;
+    this.flightContext = flightCanvas.getContext('2d');
+    this.flightKey = flightKey;
+    [this.aimKey, this.actualKey] = flightKey.children;
+    this.screenVector = new THREE.Vector3();
+    this.preview = null;
     this.renderer = new THREE.WebGLRenderer({canvas, antialias:true, alpha:false});
     this.renderer.setPixelRatio(Math.min(devicePixelRatio, 1.5));
     this.renderer.outputColorSpace = THREE.SRGBColorSpace;
@@ -116,12 +122,6 @@ export class CatapultScene {
     this.ray = new THREE.Raycaster();
     this.aimPlane = new THREE.Plane(new THREE.Vector3(0,0,1),0);
     this.puffs = [];
-    this.trail = [];
-    this.dots = Array.from({length:27},()=>{
-      const dot=new THREE.Group();
-      ball(dot,'#564371',0,0,3,4.1);ball(dot,'#fff8dd',0,.15,4.2,3);
-      this.scene.add(dot);return dot;
-    });
     this.cow = makeCow(new THREE.Group());
     this.scene.add(this.cow);
     this.bands = [-1,1].map(sign=>({ sign, mesh:box(this.scene,'#864a38',0,0,0,5,1,5) }));
@@ -143,6 +143,11 @@ export class CatapultScene {
     this.camera.top=width/aspect/2;this.camera.bottom=-this.camera.top;
     this.camera.updateProjectionMatrix();
     this.renderer.setSize(rect.width,rect.height,false);
+    const pixelRatio=this.renderer.getPixelRatio();
+    this.flightWidth=rect.width;this.flightHeight=rect.height;
+    this.flightCanvas.width=Math.round(rect.width*pixelRatio);
+    this.flightCanvas.height=Math.round(rect.height*pixelRatio);
+    this.flightContext?.setTransform(pixelRatio,0,0,pixelRatio,0,0);
   }
 
   worldPoint(clientX,clientY) {
@@ -153,6 +158,7 @@ export class CatapultScene {
   }
 
   mount(game) {
+    this.preview=null;
     if (this.set) {
       this.scene.remove(this.set);
       this.set.traverse(item=>{ if(item.userData.ownGeometry) item.geometry.dispose(); });
@@ -260,6 +266,53 @@ export class CatapultScene {
     }
   }
 
+  worldToScreen(point) {
+    const p=this.screenVector.set(point.x,FIELD.height-point.y,0).project(this.camera);
+    return { x:(p.x+1)*this.flightWidth/2, y:(1-p.y)*this.flightHeight/2 };
+  }
+
+  drawFlight(game,pull,showAim) {
+    const ctx=this.flightContext;
+    if(!ctx||!this.flightWidth)return;
+    ctx.clearRect(0,0,this.flightWidth,this.flightHeight);
+    if(!showAim)this.preview=null;
+    else if(!this.preview||this.preview.x!==pull.x||this.preview.y!==pull.y){
+      this.preview={x:pull.x,y:pull.y,...game.aimGuide(pull)};
+    }
+    const aim=this.preview, actual=game.shotTrail.length>1;
+    this.aimKey.hidden=!aim;
+    this.actualKey.hidden=!actual;
+    this.flightKey.hidden=!aim&&!actual;
+    const aimText=aim?.hit?'预计轨迹 · 首碰':'预计轨迹';
+    if(this.aimKey.lastElementChild.textContent!==aimText)this.aimKey.lastElementChild.textContent=aimText;
+    const actualText=game.state==='flying'?'实飞轨迹':'上次实飞';
+    if(this.actualKey.lastElementChild.textContent!==actualText)this.actualKey.lastElementChild.textContent=actualText;
+    const narrow=this.flightWidth<500;
+    ctx.lineCap='round';ctx.lineJoin='round';
+    const stroke=(points,dashes,outline,color,width)=>{
+      if(points.length<2)return;
+      ctx.beginPath();
+      for(const [i,point] of points.entries()){
+        const {x,y}=this.worldToScreen(point);
+        if(i===0)ctx.moveTo(x,y);else ctx.lineTo(x,y);
+      }
+      ctx.setLineDash(dashes);
+      ctx.strokeStyle=outline;ctx.lineWidth=width+2;ctx.stroke();
+      ctx.strokeStyle=color;ctx.lineWidth=width;ctx.stroke();
+    };
+    if(actual)stroke(game.shotTrail,narrow?[1,6]:[1,8],'#3a4575b0','#cfebffa8',narrow?1.5:2);
+    if(aim)stroke(aim.points,narrow?[4,6]:[7,8],'#4d3868','#ffe285',narrow?2:2.8);
+    if(aim?.hit){
+      const {x,y}=this.worldToScreen(aim.hit);
+      ctx.setLineDash([]);
+      ctx.beginPath();ctx.arc(x,y,narrow?5:7,0,Math.PI*2);
+      ctx.fillStyle='#ffe285';ctx.fill();
+      ctx.strokeStyle='#4d3868';ctx.lineWidth=narrow?1.7:2.3;ctx.stroke();
+      ctx.beginPath();ctx.arc(x,y,narrow?1.5:2,0,Math.PI*2);
+      ctx.fillStyle='#4d3868';ctx.fill();
+    }
+  }
+
   draw(game,pull,showAim,dt) {
     const sync=(mesh,body)=>{mesh.position.set(body.position.x,FIELD.height-body.position.y,0);mesh.rotation.z=-body.angle;};
     this.blocks.forEach((item,index)=>sync(item,game.blocks[index].body));
@@ -275,7 +328,10 @@ export class CatapultScene {
     this.queued.forEach((item,index)=>{item.visible=index<game.remaining-(game.state==='ready'?1:0);});
     this.cow.visible=game.state==='ready'||Boolean(game.cow);
     if(game.cow)sync(this.cow,game.cow);
-    else{this.cow.position.set(ANCHOR.x+pull.x,FIELD.height-ANCHOR.y-pull.y,3);this.cow.rotation.z=0;}
+    else{
+      const start=shotOrigin(pull);
+      this.cow.position.set(start.x,FIELD.height-start.y,3);this.cow.rotation.z=0;
+    }
     this.cowShadow.visible=this.cow.visible;
     this.cowShadow.position.x=this.cow.position.x;
     this.cowShadow.scale.x=Math.max(8,26-(this.cow.position.y-72)*.08);
@@ -289,12 +345,6 @@ export class CatapultScene {
       mesh.scale.y=from.distanceTo(to);
       mesh.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),to.sub(from).normalize());
     }
-    this.trail.length=0;
-    if(showAim)trajectory(pull,game.rules.guides,this.trail);
-    this.dots.forEach((dot,i)=>{
-      const point=this.trail[i];dot.visible=Boolean(point);
-      if(point)dot.position.set(point.x,FIELD.height-point.y,3);
-    });
     this.puffs=this.puffs.filter(puff=>{
       puff.t+=dt;
       if(puff.t>.47){this.scene.remove(puff.mesh);return false;}
@@ -304,5 +354,6 @@ export class CatapultScene {
     });
     if(this.windmill&&!reducedMotion)this.windmill.rotation.z+=dt*.36;
     this.renderer.render(this.scene,this.camera);
+    this.drawFlight(game,pull,showAim);
   }
 }

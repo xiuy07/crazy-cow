@@ -93,6 +93,16 @@ h1 {
 .stage:focus-visible { outline:3px solid #ffdf96;outline-offset:-4px; }
 .stage,.stage *,.controlbar,.controlbar * { -webkit-user-select:none;user-select:none;-webkit-touch-callout:none; }
 canvas { width:100%;height:100%;position:absolute;inset:0;display:block;touch-action:none;cursor:grab; }
+#flight-overlay { pointer-events:none; }
+.flight-key {
+  position:absolute;bottom:10px;right:11px;pointer-events:none;
+  display:flex;flex-wrap:wrap;gap:5px 10px;max-width:calc(100% - 22px);
+  padding:5px 8px;border:1px solid #75628e;border-radius:9px;
+  background:#33274bea;color:#fff8ec;font-size:.75rem;font-weight:740;
+}
+.flight-key > span { display:inline-flex;align-items:center;gap:5px;white-space:nowrap; }
+.flight-key i { display:block;width:17px;border-top:2px dashed #ffe285; }
+.flight-key .actual-key i { border-top:2px dotted #cfebff; }
 .stage[data-dragging="true"] canvas { cursor:grabbing; }
 .stage[data-state="flying"] canvas { cursor:default; }
 .tip {

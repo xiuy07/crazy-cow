@@ -1,6 +1,7 @@
 export const FIELD = { width: 1060, height: 500, ground: 428 };
 export const ANCHOR = { x: 171, y: 335 };
 export const MAX_PULL = 106;
+const COW_RADIUS = 22;
 const VELOCITY = .202;
 export const STEP = 1000 / 120;
 const GRAVITY = .001;
@@ -36,9 +37,9 @@ export const LEVELS = [
   ] },
 ];
 export const DIFFICULTIES = {
-  easy: { name: '悠闲', extra: 1, guides: 110 },
-  normal: { name: '标准', extra: 0, guides: 88 },
-  hard: { name: '硬核', extra: -1, guides: 30 },
+  easy: { name: '悠闲', extra: 1 },
+  normal: { name: '标准', extra: 0 },
+  hard: { name: '硬核', extra: -1, shortGuide: true },
 };
 
 export function pullVector(x, y) {
@@ -52,16 +53,8 @@ function launchVector(pull) {
   return { x: -pull.x * VELOCITY, y: Math.max(-13.6, -pull.y * VELOCITY) };
 }
 
-export function trajectory(pull, limit, receiver = []) {
-  const velocity = launchVector(pull);
-  receiver.length = 0;
-  for (let tick = 4; tick <= limit; tick += 4) {
-    const x = ANCHOR.x + pull.x + velocity.x * .5 * tick;
-    const y = ANCHOR.y + pull.y + velocity.y * .5 * tick + GRAVITY * STEP ** 2 * tick * (tick + 1) / 2;
-    if (x > FIELD.width || y > FIELD.ground - 22) break;
-    receiver.push({ x, y });
-  }
-  return receiver;
+export function shotOrigin(pull) {
+  return { x: ANCHOR.x + pull.x, y: Math.min(ANCHOR.y + pull.y, FIELD.ground - COW_RADIUS - .5) };
 }
 
 const materials = {
@@ -84,6 +77,8 @@ export class CatapultGame {
     this.elapsed = 0;
     this.quiet = 0;
     this.lastImpactSound = -Infinity;
+    this.shotTrail = [];
+    this.traceOpen = false;
     const { Engine, Bodies, Composite, Constraint, Events } = physics;
     this.engine = Engine.create({ enableSleeping: true, positionIterations: 8, velocityIterations: 8, constraintIterations: 4 });
     this.engine.gravity.scale = GRAVITY;
@@ -115,18 +110,50 @@ export class CatapultGame {
   get snakesLeft() { return this.snakes.filter(item => !item.cleared).length; }
   get stars() { return this.state === 'won' ? (this.shots <= this.level.par ? 3 : this.remaining ? 2 : 1) : 0; }
 
+  aimGuide(pull) {
+    const { Bodies, Body, Query } = this.physics;
+    // Use the same collider as the cow against the level's current layout.
+    this.aimProbe ??= Bodies.circle(0, 0, COW_RADIUS);
+    const bodies = [this.ground, ...this.blocks.map(block => block.body),
+      ...this.snakes.filter(snake => !snake.cleared).map(snake => snake.body)];
+    const start = shotOrigin(pull);
+    const velocity = launchVector(pull);
+    const points = [start];
+    const limit = this.rules.shortGuide ? 58 : 220;
+    for (let tick = 1; tick <= limit; tick++) {
+      const point = {
+        x: start.x + velocity.x * .5 * tick,
+        y: start.y + velocity.y * .5 * tick + GRAVITY * STEP ** 2 * tick * (tick + 1) / 2,
+      };
+      if (point.x > FIELD.width) break;
+      Body.setPosition(this.aimProbe, point);
+      const [collision] = Query.collides(this.aimProbe, bodies);
+      if (collision) {
+        const obstacle = collision.bodyA === this.aimProbe ? collision.bodyB : collision.bodyA;
+        points.push(point);
+        return { points, hit: !this.rules.shortGuide ? { ...point, target: obstacle.label, tick } : null };
+      }
+      if (tick % 2 === 0) points.push(point);
+    }
+    return { points, hit: null };
+  }
+
   launch(x, y) {
     if (this.state !== 'ready' || this.remaining <= 0 || !Number.isFinite(x) || !Number.isFinite(y)) return false;
     const pull = pullVector(x, y);
     if (pull.x > -12) return false;
     const { Bodies, Body, Composite } = this.physics;
-    this.cow = Bodies.circle(ANCHOR.x + pull.x, ANCHOR.y + pull.y, 22, {
+    const start = shotOrigin(pull);
+    this.cow = Bodies.circle(start.x, start.y, COW_RADIUS, {
       label: 'cow', density: .006, friction: .53, frictionAir: 0, restitution: .29, sleepThreshold: 36,
     });
     Composite.add(this.engine.world, this.cow);
     Body.setVelocity(this.cow, launchVector(pull));
     this.shots++;
     this.elapsed = this.quiet = 0;
+    this.shotTrail = [start];
+    this.traceOpen = true;
+    this.traceTick = 0;
     this.state = 'flying';
     this.events.push({ type: 'launch' });
     return true;
@@ -142,6 +169,10 @@ export class CatapultGame {
   handleCollisions(pairs) {
     if (this.state !== 'flying') return;
     for (const { bodyA, bodyB, collision } of pairs) {
+      if (this.traceOpen && (bodyA === this.cow || bodyB === this.cow)) {
+        this.shotTrail.push({ ...this.cow.position });
+        this.traceOpen = false;
+      }
       const speed = Math.abs((bodyA.velocity.x-bodyB.velocity.x)*collision.normal.x + (bodyA.velocity.y-bodyB.velocity.y)*collision.normal.y) * 2;
       if (speed < 1.6) continue;
       for (const [body, other] of [[bodyA,bodyB],[bodyB,bodyA]]) {
@@ -161,6 +192,10 @@ export class CatapultGame {
     this.pending = new Set();
     const { Engine, Composite, Body } = this.physics;
     Engine.update(this.engine, STEP);
+    if (this.traceOpen) {
+      if (this.cow.position.x > FIELD.width) this.traceOpen = false;
+      else if (++this.traceTick % 3 === 0) this.shotTrail.push({ ...this.cow.position });
+    }
     this.elapsed += STEP;
     for (const item of this.snakes) {
       if (!item.cleared && (item.body.position.x < -25 || item.body.position.x > FIELD.width + 25 || item.body.position.y > FIELD.height + 45)) this.clearSnake(item);
