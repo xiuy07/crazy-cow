@@ -3,36 +3,37 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-  <meta name="theme-color" content="#fcf7e7">
-  <meta name="description" content="奶牛弹弹牧场，拖动奶牛、瞄准小蛇，体验三座原创 3D 弹射关卡。打开就能玩。">
+  <meta name="theme-color" content="#f2edf9">
+  <meta name="description" content="奶牛弹弹牧场，拖动奶牛、瞄准小蛇，体验七座原创 3D 弹射关卡。打开就能玩。">
   <title>奶牛弹弹牧场 · Cow Catapult</title>
   <link rel="icon" href="../favicon.svg">
-  <link rel="stylesheet" href="./style.css?v=1">
+  <link rel="stylesheet" href="./style.css?v=2">
 </head>
 <body>
   <header class="site-header">
-    <a class="home-link" href="../">偷吃草牧场</a>
-    <button id="sound" type="button" aria-pressed="true">音效开启</button>
+    <h1><span class="brand-stamp" aria-hidden="true"><i></i></span>奶牛弹弹牧场</h1>
+    <div class="header-actions">
+      <a class="jump-link" href="#route-title">选关</a>
+      <a class="home-link" href="../">偷吃草</a>
+      <button id="sound" type="button" aria-pressed="true">音效开启</button>
+    </div>
   </header>
   <main>
-    <div class="heading">
-      <h1><img src="../favicon.svg" width="49" height="49" alt="">奶牛弹弹牧场</h1>
-      <nav aria-label="关卡" id="levels"></nav>
-    </div>
+    <div class="layout">
     <section class="game" aria-label="奶牛弹射游戏">
       <div class="gamebar">
-        <div class="counts">
-          <span>剩余奶牛 <b id="stock">4</b></span><span>剩余小蛇 <b id="snakes">2</b></span>
+        <div class="frame-name">
+          <span id="stage-index" class="frame-index">01</span>
+          <h2 id="stage-name">木箱田</h2>
         </div>
-        <label for="difficulty">难度
-          <select id="difficulty">
-            <option value="easy">悠闲</option><option value="normal" selected>标准</option><option value="hard">硬核</option>
-          </select>
-        </label>
+        <div class="counts">
+          <span class="count"><i class="cow-dot" aria-hidden="true"></i>奶牛 <b id="stock">4</b></span>
+          <span class="count"><i class="snake-dot" aria-hidden="true"></i>小蛇 <b id="snakes">2</b></span>
+        </div>
       </div>
-      <div id="stage" class="stage">
+      <div id="stage" class="stage" tabindex="-1" aria-labelledby="stage-name">
         <canvas id="scene" aria-label="3D 牧场。拖拽弹弓上的奶牛，松手发射。也可使用画面下方的发射控制。"></canvas>
-        <div id="tip" class="tip">把奶牛向左拉，松手发射</div>
+        <div id="tip" class="tip">向左拉住奶牛，松手弹出去</div>
         <div id="result" class="result" hidden>
           <div class="result-panel">
             <p id="stars" class="stars" aria-hidden="true"></p>
@@ -43,6 +44,7 @@
         </div>
         <p id="error" class="error" role="alert" hidden>无法启动 3D 画面，请在开启硬件加速并支持 WebGL 2 的浏览器中打开。</p>
       </div>
+      <div class="stage-hint"><b>本关提示</b><p id="hint">拉开弹弓，让奶牛越过木箱。</p></div>
       <div class="controlbar">
         <div class="controls" aria-label="发射控制">
           <label for="angle">角度 <output id="angle-value" for="angle">12°</output><input id="angle" type="range" min="-5" max="70" value="12"></label>
@@ -51,13 +53,20 @@
         <div class="actions"><button id="launch" class="primary" type="button">发射</button><button id="reset" type="button">重开</button></div>
       </div>
     </section>
-    <div class="notes">
-      <p id="hint">拉开弹弓，让奶牛越过木箱。</p>
-      <p class="key-help"><kbd>↑</kbd><kbd>↓</kbd> 角度　<kbd>←</kbd><kbd>→</kbd> 力度　<kbd>空格</kbd> 发射</p>
+    <aside class="route" aria-labelledby="route-title">
+      <div class="route-head"><h2 id="route-title">牧场路线</h2><b id="clear-count" aria-label="通关进度">0 / 7</b></div>
+      <nav aria-label="关卡" id="levels"></nav>
+      <label class="difficulty" for="difficulty">难度
+        <select id="difficulty">
+          <option value="easy">悠闲</option><option value="normal" selected>标准</option><option value="hard">硬核</option>
+        </select>
+      </label>
+    </aside>
     </div>
+    <p class="key-help"><kbd>↑</kbd><kbd>↓</kbd> 角度　<kbd>←</kbd><kbd>→</kbd> 力度　<kbd>空格</kbd> 发射</p>
     <p id="announce" class="sr-only" role="status" aria-live="polite"></p>
   </main>
   <script src="../vendor/matter.min.js"></script>
-  <script type="module" src="./main.js?v=1"></script>
+  <script type="module" src="./main.js?v=2"></script>
 </body>
 </html>

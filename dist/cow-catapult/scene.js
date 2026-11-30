@@ -1,15 +1,23 @@
 import * as THREE from '../vendor/three.module.js';
-import { ANCHOR, FIELD, trajectory } from './game.js?v=1';
+import { ANCHOR, FIELD, trajectory } from './game.js?v=2';
+import { makeCow, makeSnake } from './models.js?v=2';
 
 const PALETTES = {
-  meadow: ['#a5d9df','#7eb8ad','#83b879','#98bc64','#628b47','#e9d18a'],
-  harvest: ['#f2cc9d','#d4a583','#c7a362','#c3ae5d','#9a8950','#f5dc8b'],
-  valley: ['#c4c7e8','#a1a6c3','#9596b3','#98a975','#74855c','#e3ca92'],
+  meadow: ['#96c7ff','#dff6ee','#7ba7d0','#72ad93','#76ab58','#8d6156','#ffe9ac'],
+  harvest: ['#f5b894','#ffe6a6','#ce8b83','#d8a659','#c5a45a','#997052','#ffe3a0'],
+  valley: ['#afafe9','#eedde3','#9296cb','#afaac2','#a1b477','#766982','#fff0c3'],
+  garden: ['#f5a9c8','#ffefcf','#ce92bb','#93af91','#87ad72','#94756a','#fff6c5'],
+  ice: ['#91b8f9','#e0efff','#809bce','#b6d3ea','#bde2ea','#688dab','#f5faff'],
+  canal: ['#7bc9d5','#e1f0d8','#6aadc6','#83bba5','#79ad90','#5a8a92','#ffe8a9'],
+  night: ['#343065','#7768ad','#524281','#7967a7','#8e84b8','#54426d','#fff1b5'],
 };
 const sphere = new THREE.SphereGeometry(1, 18, 12);
 const cube = new THREE.BoxGeometry(1,1,1);
 const cylinder = new THREE.CylinderGeometry(1,1,1,12);
+const cone = new THREE.ConeGeometry(1,1,9);
 const materials = new Map();
+const gradients = new Map();
+const shade = new THREE.MeshBasicMaterial({ color:'#35263b', transparent:true, opacity:.19, depthWrite:false });
 const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const forkTip = sign => [ANCHOR.x + 7 + sign * 17, FIELD.height - ANCHOR.y + 14, sign * 12];
 function mesh(parent, geometry, color, x, y, z, sx, sy, sz) {
@@ -30,48 +38,28 @@ function bar(parent,color,a,b,width,depth=width) {
   return part;
 }
 
-function makeCow(group) {
-  const cream='#fff5dc', ink='#393736', pink='#eb9b97';
-  ball(group,cream,-4,-1,0,19,15,14);
-  ball(group,ink,-12,3,10,9,9,5);ball(group,ink,5,-6,11,6,6,4);
-  for(const x of [-12,6]) for(const z of [-7,7]) {
-    ball(group,cream,x,-11,z,4,6,4);ball(group,ink,x+1,-17,z,4,3,4.5);
-  }
-  ball(group,cream,10,7,9,13,13,12);
-  ball(group,pink,17,1,17,12,7,8);
-  for(const x of [14,23]) ball(group,'#ad605b',x,2,23,1.6,1.5,1.7);
-  for(const [x,z] of [[7,18],[18,17]]) {
-    ball(group,'#302921',x,10,z,2.6,3.1,2.4);ball(group,'#ffffff',x-.7,11,z+1.8,1,1,1);
-  }
-  ball(group,cream,-1,12,12,6,3,4).rotation.z=.45;
-  ball(group,pink,-2,12,15,4,1.6,1.6);
-  ball(group,'#e9c37d',3,19,10,3.2,5,3);ball(group,'#e9c37d',16,19,6,3,4.5,3);
-  bar(group,ink,[-17,0,-2],[-26,8,-1],2.5);
-  ball(group,ink,-27,8,-1,3.4);
-  return group;
-}
-
-function makeSnake(group) {
-  const dark='#32684a', green='#5aaa64';
-  ball(group,dark,1,-11,1,20,8,10);
-  ball(group,green,-3,-7,6,15,7,10);
-  ball(group,'#8ec875',5,-3,11,12,6,8);
-  ball(group,green,-4,8,11,13,12,10);
-  ball(group,'#a5d278',-8,3,17,11,5,7);
-  for(const x of [-11,0]) {
-    ball(group,'#fff1b4',x,10,19,3.6,4.3,2.7);ball(group,'#232d26',x-1,10,21,1.5,2.6,1.3);
-  }
-  box(group,'#cf6e65',-12,1,23,8,1.7,2);
-  return group;
-}
-
 function makeBlock(group,{w,h,material}) {
   const depth=38;
-  if (material === 'stone') {
-    box(group,'#89929f',0,0,0,w,h,depth);
-    box(group,'#b3bac3',0,h/2-4,depth/2,w-3,5,3);
-    bar(group,'#667480',[-w*.3,h*.12,depth/2+1],[w*.25,h*.15,depth/2+1],2);
-    bar(group,'#667480',[w*.12,-h*.38,depth/2+1],[-w*.14,-h*.18,depth/2+1],2);
+  if (material === 'spring') {
+    box(group,'#c25c5a',0,0,0,w,h,depth+8);
+    box(group,'#ffb25d',0,h/2-2,0,w+3,5,depth+9);
+    for (let i=0;i<4;i++) {
+      const x=(i-1.5)*w*.21;
+      bar(group,'#ffe3a0',[x-7,-4,depth/2+4],[x,4,depth/2+4],3);
+      bar(group,'#ffe3a0',[x,4,depth/2+4],[x+7,-4,depth/2+4],3);
+    }
+  } else if (material === 'ice') {
+    box(group,'#70b4df',0,0,0,w,h,depth);
+    box(group,'#d0f2ff',0,h/2-2,0,w,4,depth+2);
+    for(let i=0;i<Math.floor(w/29);i++) {
+      const x=-w/2+16+i*28;
+      bar(group,i%2?'#a7daef':'#c1e8f7',[x-6,-h*.3,depth/2+1],[x+4,h*.25,depth/2+1],1.65);
+    }
+  } else if (material === 'stone') {
+    box(group,'#8c86a4',0,0,0,w,h,depth);
+    box(group,'#b8b0cc',0,h/2-4,depth/2,w-3,5,3);
+    bar(group,'#666180',[-w*.3,h*.12,depth/2+1],[w*.25,h*.15,depth/2+1],2);
+    bar(group,'#666180',[w*.12,-h*.38,depth/2+1],[-w*.14,-h*.18,depth/2+1],2);
   } else if (material === 'hay') {
     box(group,'#deb04e',0,0,0,w,h,depth);
     for (let i=1;i<7;i++) box(group,i%2?'#edc866':'#c89442',0,(i/7-.5)*h,depth/2,w-6,1.7,2);
@@ -85,6 +73,29 @@ function makeBlock(group,{w,h,material}) {
   return group;
 }
 
+function skyTexture(top, horizon) {
+  const key=top+horizon;
+  if (!gradients.has(key)) {
+    const canvas=document.createElement('canvas');
+    canvas.width=4;canvas.height=256;
+    const ctx=canvas.getContext('2d');
+    const gradient=ctx.createLinearGradient(0,0,0,canvas.height);
+    gradient.addColorStop(0,top);gradient.addColorStop(.75,horizon);gradient.addColorStop(1,horizon);
+    ctx.fillStyle=gradient;ctx.fillRect(0,0,canvas.width,canvas.height);
+    const texture=new THREE.CanvasTexture(canvas);
+    texture.colorSpace=THREE.SRGBColorSpace;
+    gradients.set(key,texture);
+  }
+  return gradients.get(key);
+}
+
+function shadow(group, x, y, z, radius) {
+  const blob=new THREE.Mesh(sphere,shade);
+  blob.position.set(x,y,z);blob.scale.set(radius,.35,radius*.66);
+  group.add(blob);
+  return blob;
+}
+
 export class CatapultScene {
   constructor(canvas) {
     this.canvas = canvas;
@@ -96,15 +107,21 @@ export class CatapultScene {
     this.camera.position.set(530,390,1300);
     this.camera.lookAt(530,250,0);
     this.camera.updateMatrixWorld();
-    this.scene.add(new THREE.HemisphereLight('#fff8da','#9faead',2.05));
-    const sun = new THREE.DirectionalLight('#fff1c8',2.35);
-    sun.position.set(-160,800,450);
+    this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    this.renderer.toneMappingExposure = 1.19;
+    this.scene.add(new THREE.HemisphereLight('#fff6ed','#a8a3ce',2.15));
+    const sun = new THREE.DirectionalLight('#ffebcf',2.5);
+    sun.position.set(-220,800,625);
     this.scene.add(sun);
     this.ray = new THREE.Raycaster();
     this.aimPlane = new THREE.Plane(new THREE.Vector3(0,0,1),0);
     this.puffs = [];
     this.trail = [];
-    this.dots = Array.from({length:27},()=>ball(this.scene,'#fff8dd',0,0,4,3.2));
+    this.dots = Array.from({length:27},()=>{
+      const dot=new THREE.Group();
+      ball(dot,'#564371',0,0,3,4.1);ball(dot,'#fff8dd',0,.15,4.2,3);
+      this.scene.add(dot);return dot;
+    });
     this.cow = makeCow(new THREE.Group());
     this.scene.add(this.cow);
     this.bands = [-1,1].map(sign=>({ sign, mesh:box(this.scene,'#864a38',0,0,0,5,1,5) }));
@@ -118,6 +135,10 @@ export class CatapultScene {
     if (!rect.width || !rect.height) return;
     const aspect = rect.width / rect.height;
     const width = Math.max(1060, 490 * aspect);
+    const shift = Math.min(48,Math.max(0,(1.82-aspect)*155));
+    this.camera.position.set(530,390+shift,1300);
+    this.camera.lookAt(530,250+shift,0);
+    this.camera.updateMatrixWorld();
     this.camera.left=-width/2;this.camera.right=width/2;
     this.camera.top=width/aspect/2;this.camera.bottom=-this.camera.top;
     this.camera.updateProjectionMatrix();
@@ -139,19 +160,30 @@ export class CatapultScene {
     this.puffs.forEach(({mesh})=>this.scene.remove(mesh));
     this.puffs.length=0;
     this.set=new THREE.Group();this.scene.add(this.set);
-    const [sky,far,near,grass,dirt,light] = PALETTES[game.level.scene];
-    this.scene.background=new THREE.Color(sky);
+    const scene=game.level.scene;
+    const [sky,horizon,far,near,grass,dirt,light] = PALETTES[scene];
+    this.scene.background=skyTexture(sky,horizon);
+    ball(this.set,light,839,327,-835,50,50,9);
     for(let i=0;i<7;i++){
-      ball(this.set,far,i*218-93,71+(i%3)*15,-560-i*12,245,97+(i%3)*25,36);
-      ball(this.set,near,i*212-31,60+(i%2)*12,-330-i*18,176,65+i%3*13,34);
+      const x=i*218-93;
+      if(scene==='ice'||scene==='night'||scene==='valley'){
+        mesh(this.set,cone,far,x,80,-540-i*12,158,205+i%3*54,85);
+        if(scene==='ice')mesh(this.set,cone,'#e4f0ff',x,154+i%3*22,-534-i*12,47,57+i%3*8,28);
+      } else ball(this.set,far,x,46+(i%3)*22,-560-i*12,243,104+(i%3)*23,48);
+      ball(this.set,near,i*220-28,45+(i%2)*17,-330-i*18,184,60+i%3*16,45);
     }
-    for(let i=0;i<5;i++){
-      const x=65+i*242,y=280+(i*29)%115;
-      for(let j=0;j<4;j++) ball(this.set,'#fbf4df',x+j*24,y+Math.sin(j)*11,-610,31,10+j%2*6,13);
+    if(scene==='night'){
+      for(let i=0;i<34;i++) ball(this.set,'#ffefd2',(i*153.2)%1110,210+(i*38.9)%245,-850,1.5+i%4*.8);
+    } else for(let i=0;i<5;i++){
+      const x=32+i*235,y=251+(i*47)%130;
+      for(let j=0;j<4;j++) ball(this.set,'#fff4e7',x+j*21,y+Math.sin(j)*11,-610,31,9+j%2*8,13);
     }
     const ground=FIELD.height-FIELD.ground;
-    box(this.set,dirt,530,ground-135,-26,1680,265,490);
-    box(this.set,grass,530,ground-5,-26,1300,10,490);
+    box(this.set,dirt,530,ground-135,-26,2200,265,490);
+    box(this.set,grass,530,ground-5,-26,2200,10,490);
+    box(this.set,near,530,ground-19,213,2200,16,14);
+    if(scene==='canal') box(this.set,'#54a9c8',742,ground+.1,-109,359,1.5,138);
+    if(scene==='ice') box(this.set,'#a8ddf2',678,ground+.1,-116,595,1.5,145);
     for(let i=0;i<44;i++){
       const x=(i*139.23)%1120-30,z=-196+(i*19.29)%125;
       ball(this.set,i%4===0?light:dirt,x,ground+.7,z,4+i%4,1.3,1.3+i%2);
@@ -161,12 +193,24 @@ export class CatapultScene {
       box(this.set,'#bd9964',x,y,-111,5,21,5);
       if(i)box(this.set,'#d8b27a',x-50,y+3,-112,100,3,3);
     }
-    for(const [x,z,size] of [[4,-65,1.1],[390,-139,.7],[508,-103,.72],[1066,-95,1.15]]) {
+    for(const [x,z,size] of [[4,-65,1.1],[272,-158,.94],[389,-164,.7],[1066,-95,1.15],[1008,-177,.7]]) {
       mesh(this.set,cylinder,'#936746',x,ground+22*size,z,5*size,44*size,5*size);
-      for(let i=0;i<3;i++)ball(this.set,i%2?near:grass,x+(i-1)*13*size,ground+(43+i%2*11)*size,z,18*size,24*size,15*size);
+      for(let i=0;i<3;i++){
+        const tx=x+(i-1)*14*size,ty=ground+(44+i%2*14)*size;
+        ball(this.set,i%2?near:grass,tx,ty,z,18*size,27*size,18*size);
+        if(scene==='garden'||scene==='harvest') for(let j=0;j<3;j++)ball(this.set,scene==='garden'?'#efabc2':light,tx+(j-1)*9*size,ty+(j%2?6:-4)*size,z+14*size,3.7*size);
+      }
+    }
+    for(let i=0;i<16;i++){
+      const x=(i*139.8)%1080,z=73+(i*35.6)%93;
+      if(x<195)continue;
+      ball(this.set,near,x,ground+1,z,8,2,4).rotation.y=i;
+      const color=scene==='ice'?'#eef3ff':i%2?'#f5b0c4':light;
+      for(let j=0;j<4;j++)ball(this.set,color,x+Math.cos(j*Math.PI/2)*3.2,ground+2,z+Math.sin(j*Math.PI/2)*3.2,2.6,1.2,2.6);
+      ball(this.set,'#f4bd62',x,ground+2.8,z,1.9,1.4,1.9);
     }
     this.windmill = null;
-    if(game.level.scene==='valley'){
+    if(scene==='valley'){
       box(this.set,'#c8aa85',433,ground+47,-149,40,95,36);
       mesh(this.set,new THREE.ConeGeometry(31,37,8),'#866a82',433,ground+110,-149,1,1,1).userData.ownGeometry=true;
       const sails = new THREE.Group();
@@ -179,16 +223,32 @@ export class CatapultScene {
       this.windmill=sails;
     }
     const forkBase=[ANCHOR.x+7,FIELD.height-ANCHOR.y-13,0];
-    bar(this.set,'#8e533a',[ANCHOR.x-4,ground,0],forkBase,13,13);
+    shadow(this.set,ANCHOR.x,ground+.4,0,23);
+    bar(this.set,'#905c59',[ANCHOR.x-4,ground,0],forkBase,13,13);
     for(const sign of [-1,1]){
       const tip=forkTip(sign);
-      bar(this.set,'#8e533a',forkBase,tip,10,10);
-      ball(this.set,'#b57049',...tip,5.5);
+      bar(this.set,'#905c59',forkBase,tip,10,10);
+      ball(this.set,'#bd8272',...tip,5.5);
     }
-    this.blocks=game.blocks.map(spec=>{const group=makeBlock(new THREE.Group(),spec);this.set.add(group);return group;});
-    this.snakes=game.snakes.map(()=>{const group=makeSnake(new THREE.Group());this.set.add(group);return group;});
+    this.blocks=game.blocks.map(spec=>{
+      const group=makeBlock(new THREE.Group(),spec);
+      if(spec.support==='pivot'){
+        ball(group,'#d7956a',0,0,27,8,8,4);
+        ball(group,'#fff1c6',0,0,31,4,4,2);
+      }
+      this.set.add(group);return group;
+    });
+    const variant=Object.keys(PALETTES).indexOf(scene);
+    this.snakes=game.snakes.map((_,i)=>{
+      const group=makeSnake(new THREE.Group(),scene==='meadow'?0:variant+i);
+      group.scale.setScalar(1.09);this.set.add(group);return group;
+    });
+    this.snakeShadows=game.snakes.map(()=>shadow(this.set,0,ground+.45,1,20));
+    this.cowShadow=shadow(this.set,0,ground+.48,1,24);
     this.queued=Array.from({length:game.stock-1},(_,i)=>{
-      const group=makeCow(new THREE.Group());group.position.set(29+i*25,ground+14,55);group.scale.setScalar(.47);this.set.add(group);return group;
+      const group=makeCow(new THREE.Group(),true);
+      group.position.set(23+i*26,ground+11,55);group.scale.setScalar(.45);
+      this.set.add(group);return group;
     });
   }
 
@@ -203,11 +263,25 @@ export class CatapultScene {
   draw(game,pull,showAim,dt) {
     const sync=(mesh,body)=>{mesh.position.set(body.position.x,FIELD.height-body.position.y,0);mesh.rotation.z=-body.angle;};
     this.blocks.forEach((item,index)=>sync(item,game.blocks[index].body));
-    this.snakes.forEach((item,index)=>{item.visible=!game.snakes[index].cleared;sync(item,game.snakes[index].body);});
+    this.age=(this.age||0)+dt;
+    this.snakes.forEach((item,index)=>{
+      const { body,cleared }=game.snakes[index];
+      item.visible=!cleared;sync(item,body);
+      item.userData.head.rotation.z=game.state==='ready'&&!reducedMotion ? Math.sin(this.age*2+index)*.045 : 0;
+      const blob=this.snakeShadows[index];
+      blob.visible=!cleared&&body.position.y>FIELD.ground-45;
+      blob.position.x=body.position.x;
+    });
     this.queued.forEach((item,index)=>{item.visible=index<game.remaining-(game.state==='ready'?1:0);});
     this.cow.visible=game.state==='ready'||Boolean(game.cow);
     if(game.cow)sync(this.cow,game.cow);
     else{this.cow.position.set(ANCHOR.x+pull.x,FIELD.height-ANCHOR.y-pull.y,3);this.cow.rotation.z=0;}
+    this.cowShadow.visible=this.cow.visible;
+    this.cowShadow.position.x=this.cow.position.x;
+    this.cowShadow.scale.x=Math.max(8,26-(this.cow.position.y-72)*.08);
+    this.cow.userData.head.rotation.z=showAim?-.14:0;
+    const tension=showAim?Math.min(.15,Math.hypot(pull.x,pull.y)/750):0;
+    this.cow.scale.set(1.12+tension,1.12-tension,1.1);
     for(const {sign,mesh} of this.bands){
       const from=new THREE.Vector3(...forkTip(sign));
       const to=game.state==='ready' ? this.cow.position.clone().add(new THREE.Vector3(-8,-3,sign*8)) : new THREE.Vector3(ANCHOR.x-6,FIELD.height-ANCHOR.y-12,0);

@@ -1,5 +1,5 @@
-import { ANCHOR, CatapultGame, DIFFICULTIES, LEVELS, MAX_PULL, STEP, pullVector } from './game.js?v=1';
-import { CatapultScene } from './scene.js?v=1';
+import { ANCHOR, CatapultGame, DIFFICULTIES, LEVELS, MAX_PULL, STEP, pullVector } from './game.js?v=2';
+import { CatapultScene } from './scene.js?v=2';
 
 const $ = id => document.getElementById(id);
 const stage = $('stage');
@@ -36,13 +36,20 @@ function audioOn() {
 }
 
 const bestKey = index => difficulty + '-' + index;
+const stageNumber = index => String(index + 1).padStart(2, '0');
 function updateLevels() {
+  let cleared = 0;
   Array.from($('levels').children).forEach((button,index)=>{
     if (index === levelIndex) button.setAttribute('aria-current','step');
     else button.removeAttribute('aria-current');
     const stars = Number(best[bestKey(index)]);
-    button.lastElementChild.textContent = stars >= 1 && stars <= 3 ? '★' + stars : '';
+    const earned = Number.isInteger(stars) && stars >= 1 && stars <= 3;
+    button.lastElementChild.textContent = earned ? '★'.repeat(stars) : '';
+    button.setAttribute('aria-label', earned ? `${LEVELS[index].name}，${stars} 星` : LEVELS[index].name);
+    if (earned) cleared++;
   });
+  $('clear-count').textContent = `${cleared} / ${LEVELS.length}`;
+  $('clear-count').setAttribute('aria-label', `已通关 ${cleared} / ${LEVELS.length}`);
 }
 
 function readAim() {
@@ -92,6 +99,8 @@ function start(index=levelIndex) {
   angleInput.value='12';powerInput.value='85';
   displayAim();
   updateLevels();
+  $('stage-index').textContent = stageNumber(index);
+  $('stage-name').textContent = game.level.name;
   $('hint').textContent=game.level.note;
   $('announce').textContent=`${game.level.name}，${DIFFICULTIES[difficulty].name}难度。`;
   updateStatus();
@@ -195,11 +204,22 @@ function consumeEvents() {
 function setupControls() {
   LEVELS.forEach((level,index)=>{
     const button=document.createElement('button');
+    const thumbnail=document.createElement('span');
+    const label=document.createElement('span');
     const score=document.createElement('span');
+    thumbnail.className='level-thumbnail';
+    thumbnail.setAttribute('aria-hidden','true');
+    thumbnail.textContent=stageNumber(index);
+    label.className='level-name';
+    label.textContent=level.name;
     score.className='earned';
+    score.setAttribute('aria-hidden','true');
     button.type='button';
-    button.append(level.name,score);
-    button.addEventListener('click',()=>start(index));
+    button.append(thumbnail,label,score);
+    button.addEventListener('click',()=>{
+      start(index);
+      if (matchMedia('(max-width:650px) and (orientation:portrait)').matches) stage.focus();
+    });
     $('levels').append(button);
   });
   $('difficulty').addEventListener('change',event=>{difficulty=event.target.value;start();});

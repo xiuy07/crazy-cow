@@ -15,8 +15,8 @@ function fire(game, angle, power) {
   assert.notEqual(game.state,'flying');
 }
 
-test('三关在硬核难度均可通过真实发射和碰撞完成',()=>{
-  const solutions=[[[4,99]],[[0,89]],[[12,95],[20,85]]];
+test('七关在硬核难度均可通过真实发射和碰撞完成',()=>{
+  const solutions=[[[4,99]],[[0,89]],[[12,95],[20,85]],[[17,100],[3,76]],[[8,90]],[[17,94]],[[17,96],[-5,62]]];
   for(const [index,shots] of solutions.entries()){
     const game=new CatapultGame(Matter,index,'hard');
     for(const [angle,power] of shots)fire(game,angle,power);
@@ -25,6 +25,43 @@ test('三关在硬核难度均可通过真实发射和碰撞完成',()=>{
     assert.equal(game.stars,3);
     assert.equal(game.events.filter(event=>event.type==='snake').length,game.level.snakes.length);
   }
+});
+
+test('苗圃弹板受到撞击后会抬升奶牛，冰湖接触使用低摩擦',()=>{
+  const garden=new CatapultGame(Matter,3,'normal'), ice=new CatapultGame(Matter,4,'normal');
+  const spring=garden.blocks.find(item=>item.material==='spring').body;
+  const iceBodies=ice.blocks.filter(item=>item.material==='ice').map(item=>item.body);
+  let springHit=false, reflected=false, iceFriction;
+  Matter.Events.on(garden.engine,'collisionStart',({pairs})=>{
+    springHit ||= pairs.some(pair=>[pair.bodyA,pair.bodyB].includes(spring)&&[pair.bodyA,pair.bodyB].includes(garden.cow));
+  });
+  Matter.Events.on(ice.engine,'collisionStart',({pairs})=>{
+    const slide=pairs.find(pair=>[pair.bodyA,pair.bodyB].includes(ice.cow)&&[pair.bodyA,pair.bodyB].some(body=>iceBodies.includes(body)));
+    if(slide)iceFriction=slide.friction;
+  });
+  const gardenAim=aim(4,90);
+  assert.ok(garden.launch(gardenAim.x,gardenAim.y));
+  for(let tick=0;tick<800&&garden.state==='flying';tick++){
+    garden.step();
+    if(springHit&&garden.cow?.velocity.y<-3)reflected=true;
+  }
+  assert.equal(reflected,true);
+  fire(ice,8,90);
+  assert.ok(iceFriction>0&&iceFriction<.02);
+});
+
+test('水渠木桥碰撞后转动，同时保留在中心支点',()=>{
+  const game=new CatapultGame(Matter,5,'normal');
+  const bridge=game.blocks.find(item=>item.support==='pivot');
+  const pull=aim(17,94);
+  assert.ok(game.launch(pull.x,pull.y));
+  let maxAngle=0;
+  for(let tick=0;tick<800&&game.state==='flying';tick++){
+    game.step();
+    maxAngle=Math.max(maxAngle,Math.abs(bridge.body.angle));
+    assert.ok(Math.hypot(bridge.body.position.x-bridge.x,bridge.body.position.y-bridge.y)<2);
+  }
+  assert.ok(maxAngle>.16);
 });
 
 test('最陡的发射留在场内，轨迹点和实际飞行吻合',()=>{
